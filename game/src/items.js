@@ -24,7 +24,7 @@ export function rollItem(rng, position, fieldSize) {
 }
 
 export function buildItemBoxes(track) {
-  const rows = [0.085, 0.27, 0.45, 0.63, 0.8, 0.945];
+  const rows = [0.07, 0.24, 0.42, 0.6, 0.78, 0.92];
   const boxes = [];
   for (const f of rows) {
     for (const side of [-52, 0, 52]) {

@@ -4,6 +4,11 @@
 
 export const TRACK_HALF_WIDTH = 96;
 export const BARRIER_DISTANCE = 150;
+// The circuit is drawn at 2.2x the sketch below, so a lap at full pace
+// runs about 24 seconds and three laps make a proper minute-long race.
+export const WORLD_SCALE = 2.2;
+export const WORLD_W = 2600 * WORLD_SCALE;
+export const WORLD_H = 1760 * WORLD_SCALE;
 
 // Control points, clockwise from the start straight (bottom, heading east).
 // The loop mixes a long start straight, a fast right sweeper, an S-bend
@@ -39,9 +44,22 @@ export function buildTrack() {
     const p3 = CONTROL[(i + 2) % n];
     for (let j = 0; j < SAMPLES_PER_SEGMENT; j++) {
       const [x, y] = catmullRom(p0, p1, p2, p3, j / SAMPLES_PER_SEGMENT);
-      points.push({ x, y });
+      points.push({ x: x * WORLD_SCALE, y: y * WORLD_SCALE });
     }
   }
+  // Rotate the loop so sample 0 — the start line — sits mid-way along
+  // the bottom straight, and the grid forms up on tarmac, not a bend.
+  let startAt = 0;
+  let startD2 = Infinity;
+  points.forEach((p, i) => {
+    const dx = p.x - 760 * WORLD_SCALE;
+    const dy = p.y - 1515 * WORLD_SCALE;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < startD2) { startD2 = d2; startAt = i; }
+  });
+  const rotated = points.slice(startAt).concat(points.slice(0, startAt));
+  points.length = 0;
+  points.push(...rotated);
   const count = points.length;
   let length = 0;
   for (let i = 0; i < count; i++) {
@@ -114,8 +132,8 @@ export function indexNear(track, x, y) {
 // sweeper. It is road, but only just — miss the line and you are in the
 // slow glitter-grass. AI karts never take it; finding it is the player's edge.
 export function buildBridge(track) {
-  const from = sampleAt(track, indexNear(track, 1980, 1330));
-  const to = sampleAt(track, indexNear(track, 2070, 560));
+  const from = sampleAt(track, indexNear(track, 1980 * WORLD_SCALE, 1330 * WORLD_SCALE));
+  const to = sampleAt(track, indexNear(track, 2070 * WORLD_SCALE, 560 * WORLD_SCALE));
   return { ax: from.x, ay: from.y, bx: to.x, by: to.y, halfWidth: 44 };
 }
 
@@ -250,9 +268,9 @@ function drawBoostPad(ctx, pad, time) {
 export function buildScenery(track, bridge, rng) {
   const pylons = [];
   let guard = 0;
-  while (pylons.length < 90 && guard++ < 4000) {
-    const x = 60 + rng() * 2480;
-    const y = 40 + rng() * 1680;
+  while (pylons.length < 170 && guard++ < 9000) {
+    const x = 60 + rng() * (WORLD_W - 120);
+    const y = 40 + rng() * (WORLD_H - 80);
     if (nearestSample(track, x, y).distance < TRACK_HALF_WIDTH + 90) continue;
     if (distanceToBridge(bridge, x, y) < 110) continue;
     pylons.push({
@@ -263,8 +281,8 @@ export function buildScenery(track, bridge, rng) {
     });
   }
   const dust = [];
-  for (let i = 0; i < 420; i++) {
-    dust.push({ x: rng() * 2600, y: rng() * 1760, r: 1 + rng() * 2.2, a: 0.25 + rng() * 0.6 });
+  for (let i = 0; i < 900; i++) {
+    dust.push({ x: rng() * WORLD_W, y: rng() * WORLD_H, r: 1 + rng() * 2.2, a: 0.25 + rng() * 0.6 });
   }
   return { pylons, dust };
 }

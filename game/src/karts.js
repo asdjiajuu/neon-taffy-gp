@@ -39,17 +39,19 @@ export function makeKart(driverIndex, isPlayer) {
 
 export function placeOnGrid(kart, track, gridSlot) {
   // Two columns behind the start line; slot 0 is pole position.
-  const back = 34 + Math.floor(gridSlot / 2) * 62;
-  const side = gridSlot % 2 === 0 ? -42 : 42;
-  const s = sampleAt(track, -back / 11);
+  const back = 40 + Math.floor(gridSlot / 2) * 66;
+  const side = gridSlot % 2 === 0 ? -44 : 44;
+  const samplesBack = back / (track.length / track.count);
+  const s = sampleAt(track, -samplesBack);
   kart.x = s.x + s.nx * side;
   kart.y = s.y + s.ny * side;
   kart.angle = s.angle;
   kart.visualAngle = s.angle;
   kart.vx = 0; kart.vy = 0; kart.speed = 0;
-  kart.aiIndex = -back / 11;
+  kart.aiIndex = -samplesBack;
   kart.sampleIndex = Math.round(kart.aiIndex);
-  kart.progress = kart.aiIndex;
+  // A whisper of tie-break so grid order is the standings order at lights-out.
+  kart.progress = kart.aiIndex - gridSlot * 0.01;
   kart.lap = 1;
   kart.finished = false;
   kart.spinTimer = 0;

@@ -9,7 +9,7 @@ import { makeRng, seedFromUrl } from './rng.js';
 import {
   buildTrack, buildBridge, buildBoostPads, buildScenery, sampleAt,
   nearestSample, distanceToBridge, drawTrack, drawScenery,
-  TRACK_HALF_WIDTH, BARRIER_DISTANCE,
+  TRACK_HALF_WIDTH, BARRIER_DISTANCE, WORLD_W, WORLD_H,
 } from './track.js';
 import { makeKart, placeOnGrid, updateRival, drawKart, roundRect } from './karts.js';
 import {
@@ -89,7 +89,7 @@ function resetRace() {
   const slots = [5, 0, 1, 2, 3, 4];
   karts.forEach((kart, i) => placeOnGrid(kart, track, slots[i]));
   rivals.forEach((kart, i) => {
-    kart.skill = 0.93 + rng() * 0.085;
+    kart.skill = 0.9 + rng() * 0.085;
     kart.lineOffset = (rng() - 0.5) * 74;
     kart.linePhase = rng() * Math.PI * 2;
     kart.aiSpeed = 0;
@@ -630,11 +630,13 @@ function render() {
   const speedZoom = 1 - Math.min(0.16, player.speed / 5200);
   const baseZoom = Math.min(viewW / 1180, viewH / 820);
   const targetZoom = Math.max(0.52, baseZoom) * speedZoom;
-  camera.zoom += (targetZoom - camera.zoom) * 0.06;
+  if (!state.frozen) camera.zoom += (targetZoom - camera.zoom) * 0.06;
   const lookX = player.x + Math.cos(player.angle) * Math.min(150, player.speed * 0.24);
   const lookY = player.y + Math.sin(player.angle) * Math.min(150, player.speed * 0.24);
-  camera.x += (lookX - camera.x) * 0.09;
-  camera.y += (lookY - camera.y) * 0.09;
+  if (!state.frozen) {
+    camera.x += (lookX - camera.x) * 0.09;
+    camera.y += (lookY - camera.y) * 0.09;
+  }
   const shakeX = state.shake ? (rng() - 0.5) * state.shake : 0;
   const shakeY = state.shake ? (rng() - 0.5) * state.shake : 0;
 
@@ -828,17 +830,17 @@ function drawHud() {
     ctx.textAlign = 'center';
     ctx.font = '900 130px system-ui, sans-serif';
     ctx.fillStyle = 'rgba(5,2,20,0.45)';
-    ctx.fillText(n > 0 ? String(n) : 'GO!', viewW / 2 + 4, viewH / 2 - 76);
+    ctx.fillText(n > 0 ? String(n) : 'GO!', viewW / 2 + 4, viewH * 0.30);
     ctx.fillStyle = n > 0 ? '#ffe93d' : '#5cffd1';
-    ctx.fillText(n > 0 ? String(n) : 'GO!', viewW / 2, viewH / 2 - 80);
+    ctx.fillText(n > 0 ? String(n) : 'GO!', viewW / 2, viewH * 0.30 - 4);
     ctx.font = '700 19px system-ui, sans-serif';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('You start last. Hunt them down — drift the corners, grab a ? box.', viewW / 2, viewH / 2 - 34);
+    ctx.fillText('You start last. Hunt them down — drift the corners, grab a ? box.', viewW / 2, viewH * 0.30 + 32);
   }
 
   // Centre banner: position changes, laps, item calls, the finish.
   if (state.bannerTimer > 0 && state.banner) {
-    const scale = 1 + Math.max(0, state.bannerTimer - 1.55) * 0.5;
+    const scale = 1 + Math.min(0.14, Math.max(0, state.bannerTimer - 1.55) * 0.5);
     ctx.save();
     ctx.translate(viewW / 2, viewH * 0.24);
     ctx.scale(scale, scale);
@@ -887,8 +889,8 @@ function drawMinimap() {
   const x = viewW - w - 16;
   const y = 112;
   panel(x, y, w, h);
-  const sx = (wx) => x + 12 + (wx / 2600) * (w - 24);
-  const sy = (wy) => y + 10 + (wy / 1760) * (h - 20);
+  const sx = (wx) => x + 12 + (wx / WORLD_W) * (w - 24);
+  const sy = (wy) => y + 10 + (wy / WORLD_H) * (h - 20);
   ctx.strokeStyle = 'rgba(0,229,255,0.85)';
   ctx.lineWidth = 5;
   ctx.lineJoin = 'round';
@@ -924,9 +926,9 @@ function drawMinimap() {
 
 function drawResults() {
   const w = 430;
-  const h = 252;
+  const h = 292;
   const x = viewW / 2 - w / 2;
-  const y = viewH / 2 - h / 2 + 56;
+  const y = viewH / 2 - h / 2 + 64;
   panel(x, y, w, h);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
@@ -980,7 +982,7 @@ function stageShot(name) {
     state.phase = 'countdown';
     state.countdown = 3.4;
     state.titleTimer = 9;
-    camera.x = player.x + 130;
+    camera.x = player.x + 240;
     camera.y = player.y - 40;
     return;
   }
@@ -988,18 +990,18 @@ function stageShot(name) {
   state.titleTimer = 0;
   if (name === 'play') {
     // Mid S-bend, lap 2, drifting in P3 with an orb in the slot.
-    stageKart(rivals[0], 0.545, -34, 1);
-    stageKart(rivals[1], 0.532, 38, 1);
-    const s = stageKart(player, 0.518, -8, 1);
+    stageKart(rivals[0], 0.591, -34, 1);
+    stageKart(rivals[1], 0.578, 38, 1);
+    const s = stageKart(player, 0.564, -8, 1);
     player.visualAngle = s.angle + 0.52;
     player.lap = 2;
-    stageKart(rivals[2], 0.5, 44, 1);
-    stageKart(rivals[3], 0.488, -46, 1);
-    stageKart(rivals[4], 0.472, 6, 1);
+    stageKart(rivals[2], 0.546, 44, 1);
+    stageKart(rivals[3], 0.534, -46, 1);
+    stageKart(rivals[4], 0.518, 6, 1);
     state.position = 3;
-    state.raceTime = 74.6;
-    state.lapStart = 41.2;
-    state.bestLap = 39.8;
+    state.raceTime = 38.6;
+    state.lapStart = 15.9;
+    state.bestLap = 23.4;
     state.item = 'orb';
     state.drifting = true;
     state.driftCharge = 0.92;
@@ -1010,17 +1012,17 @@ function stageShot(name) {
         player.y - Math.sin(s.angle) * back + (rng() - 0.5) * 26,
         i < 16 ? 'rgba(110,220,255,' : 'rgba(220,225,255,');
     }
-    peels.push({ x: rivals[1].x - 90, y: rivals[1].y + 30, angle: 0.6, owner: rivals[1], grace: 0 });
+    peels.push({ x: rivals[2].x + 70, y: rivals[2].y - 64, angle: 0.6, owner: rivals[1], grace: 0 });
     orbs.push({
-      x: player.x + Math.cos(s.angle) * 150, y: player.y + Math.sin(s.angle) * 150,
+      x: player.x + Math.cos(s.angle) * 170 - Math.sin(s.angle) * 56, y: player.y + Math.sin(s.angle) * 170 + Math.cos(s.angle) * 56,
       angle: s.angle, target: rivals[1], life: 9,
     });
     camera.x = player.x;
     camera.y = player.y;
   } else if (name === 'boost') {
     // On the taffy bridge at full boost, final lap, hunting the leader.
-    const midX = (bridge.ax + bridge.bx) / 2;
-    const midY = (bridge.ay + bridge.by) / 2;
+    const midX = bridge.ax + (bridge.bx - bridge.ax) * 0.68;
+    const midY = bridge.ay + (bridge.by - bridge.ay) * 0.68;
     const heading = Math.atan2(bridge.by - bridge.ay, bridge.bx - bridge.ax);
     player.x = midX;
     player.y = midY;
@@ -1030,17 +1032,17 @@ function stageShot(name) {
     player.vx = Math.cos(heading) * 760;
     player.vy = Math.sin(heading) * 760;
     player.boostTimer = 1.2;
-    player.progress = track.count * 2 + track.count * 0.3;
+    player.progress = track.count * 2 + track.count * 0.346;
     player.lap = 3;
-    stageKart(rivals[0], 0.42, -20, 2);
-    stageKart(rivals[1], 0.24, 30, 2);
-    stageKart(rivals[2], 0.2, -40, 2);
-    stageKart(rivals[3], 0.16, 44, 2);
-    stageKart(rivals[4], 0.11, -6, 2);
+    stageKart(rivals[0], 0.466, -20, 2);
+    stageKart(rivals[1], 0.286, 30, 2);
+    stageKart(rivals[2], 0.246, -40, 2);
+    stageKart(rivals[3], 0.206, 44, 2);
+    stageKart(rivals[4], 0.156, -6, 2);
     state.position = 2;
-    state.raceTime = 118.4;
-    state.lapStart = 79.1;
-    state.bestLap = 38.9;
+    state.raceTime = 63.8;
+    state.lapStart = 40.2;
+    state.bestLap = 23.1;
     state.item = 'taffy';
     showBanner('🍯 TAFFY BRIDGE SHORTCUT!', '#ffcf5c', 2);
     for (let i = 0; i < 30; i++) {
@@ -1051,23 +1053,23 @@ function stageShot(name) {
         color: i % 2 ? 'rgba(255,150,40,' : 'rgba(80,220,255,', type: 'smoke',
       });
     }
-    camera.x = player.x;
-    camera.y = player.y;
+    camera.x = player.x + 190;
+    camera.y = player.y - 70;
   } else if (name === 'end') {
     stageKart(player, 0.004, -16, 3);
     player.lap = 3;
     player.finished = true;
-    player.finishTime = 121.7;
+    player.finishTime = 71.9;
     rivals.forEach((rival, i) => {
-      stageKart(rival, 0.965 - i * 0.022, i % 2 ? 40 : -42, 2);
+      stageKart(rival, 0.99 - i * 0.011, i % 2 ? 40 : -42, 2);
       rival.lap = 3;
     });
     state.phase = 'finished';
     state.finishPosition = 1;
     state.position = 1;
-    state.raceTime = 121.7;
-    state.bestLap = 38.9;
-    state.lapStart = 82.8;
+    state.raceTime = 71.9;
+    state.bestLap = 23.1;
+    state.lapStart = 48.5;
     showBanner('🏆 YOU WIN!', '#ffe93d', 6);
     for (let i = 0; i < 150; i++) {
       particles.push({
@@ -1078,8 +1080,8 @@ function stageShot(name) {
         type: 'confetti',
       });
     }
-    camera.x = player.x + 60;
-    camera.y = player.y - 30;
+    camera.x = player.x + 430;
+    camera.y = player.y - 10;
   }
   camera.zoom = Math.max(0.52, Math.min(viewW / 1180, viewH / 820));
 }
