@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Neon Taffy GP — Midnight Kart Circuit</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b0620; }
+  #game { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  .touch { position: fixed; bottom: 18px; display: none; gap: 12px; z-index: 5; }
+  .touch button {
+    width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(0,240,255,.75);
+    background: rgba(20,10,50,.45); color: #cffaff; font: 700 22px system-ui, sans-serif;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+  }
+  .touch button:active { background: rgba(0,240,255,.35); }
+  #touch-left { left: 16px; }
+  #touch-right { right: 16px; }
+  #touch-right button { border-color: rgba(255,60,200,.8); color: #ffe3f6; font-size: 13px; }
+  @media (pointer: coarse) { .touch { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="touch" id="touch-left">
+  <button id="btn-left" aria-label="Steer left">&#9664;</button>
+  <button id="btn-right" aria-label="Steer right">&#9654;</button>
+</div>
+<div class="touch" id="touch-right">
+  <button id="btn-drift" aria-label="Drift">DRIFT</button>
+  <button id="btn-item" aria-label="Use item">ITEM</button>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
